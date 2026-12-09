@@ -1,0 +1,33 @@
+name: עדכון יומי של לוח היום בהיסטוריה
+
+on:
+  schedule:
+    - cron: '15 21 * * *'
+      timezone: 'Asia/Jerusalem'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-hebrew-history:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch verified-date data and update Hebrew history feed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          cd site
+          python -m pip install --disable-pip-version-check --quiet beautifulsoup4==4.12.3
+          python update_history.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history-he.json
+          if git diff --cached --quiet; then
+            echo "No data change"
+            exit 0
+          fi
+          git commit -m "עדכון יומי של אירועי ההיסטוריה העברית"
+          git push origin HEAD:main
